@@ -52,6 +52,7 @@ def text(s, x, y, size, fill, wght=500, opsz=24, anchor='start', cls=''):
     return f'<path{f" class={chr(34)}{cls}{chr(34)}" if cls else ""} fill="{fill}" d="{"".join(d)}"/>'
 
 def svg(name, theme, h, title, css, body):
+    h += 18  # air before the text that follows on GitHub
     (OUT / f'{name}-{theme}.svg').write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="{title}"><title>{title}</title>'
         f'<style>{css}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>{body}</svg>\n')
