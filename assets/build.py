@@ -1,0 +1,167 @@
+"""Draws the animated pictures of the profile. Text becomes outlines, so nothing is loaded from elsewhere.
+
+Needs: pip install fonttools brotli uharfbuzz
+       npm pack @fontsource-variable/bricolage-grotesque   (SIL Open Font License)
+Usage: python3 build.py <bricolage-grotesque-latin-standard-normal.woff2> <output folder>
+"""
+import io, random, sys
+from pathlib import Path
+import uharfbuzz as hb
+from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+
+FONT, OUT = Path(sys.argv[1]), Path(sys.argv[2])
+OUT.mkdir(parents=True, exist_ok=True)
+THEMES = {
+    'dark':  dict(ink='#f0f6fc', muted='#9198a1', line='#3d444d', faint='#262c36', mint='#7fdcae', blue='#6c93ff', orange='#ff8f5c'),
+    'light': dict(ink='#1f2328', muted='#59636e', line='#c5ced6', faint='#e6eaef', mint='#17915c', blue='#3560dd', orange='#d4571e'),
+}
+W = 880
+_fonts = {}
+
+def font(wght, opsz):
+    if (wght, opsz) not in _fonts:
+        f = instantiateVariableFont(TTFont(FONT), {'wght': wght, 'opsz': opsz, 'wdth': 100})
+        f.flavor = None
+        b = io.BytesIO(); f.save(b)
+        _fonts[wght, opsz] = hb.Font(hb.Face(b.getvalue()))
+    return _fonts[wght, opsz]
+
+def shape(text, wght, opsz):
+    buf = hb.Buffer(); buf.add_str(text); buf.guess_segment_properties()
+    f = font(wght, opsz); hb.shape(f, buf, {'kern': True})
+    return f, buf, sum(p.x_advance for p in buf.glyph_positions)
+
+def width(text, size, wght=500, opsz=24): return shape(text, wght, opsz)[2] * size / 1000
+
+def text(s, x, y, size, fill, wght=500, opsz=24, anchor='start', cls=''):
+    f, buf, adv = shape(s, wght, opsz); k = size / 1000
+    x -= {'start': 0, 'middle': adv * k / 2, 'end': adv * k}[anchor]
+    d, pen = [], 0
+    n = lambda v: f'{v:.1f}'.rstrip('0').rstrip('.')
+    for g, p in zip(buf.glyph_infos, buf.glyph_positions):
+        ox, oy = x + (pen + p.x_offset) * k, y - p.y_offset * k
+        px = lambda a, b: f'{n(ox + a * k)} {n(oy - b * k)}'
+        fn = hb.DrawFuncs()
+        fn.set_move_to_func(lambda a, b, *_: d.append('M' + px(a, b)))
+        fn.set_line_to_func(lambda a, b, *_: d.append('L' + px(a, b)))
+        fn.set_quadratic_to_func(lambda a, b, c, e, *_: d.append('Q' + px(a, b) + ' ' + px(c, e)))
+        fn.set_cubic_to_func(lambda a, b, c, e, g2, h, *_: d.append('C' + px(a, b) + ' ' + px(c, e) + ' ' + px(g2, h)))
+        fn.set_close_path_func(lambda *_: d.append('Z'))
+        f.draw_glyph(g.codepoint, fn, None); pen += p.x_advance
+    return f'<path{f" class={chr(34)}{cls}{chr(34)}" if cls else ""} fill="{fill}" d="{"".join(d)}"/>'
+
+def svg(name, theme, h, title, css, body):
+    (OUT / f'{name}-{theme}.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="{title}"><title>{title}</title>'
+        f'<style>{css}@media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}}</style>{body}</svg>\n')
+
+SHAPES = {'circle': '<circle r="9"/>', 'square': '<path d="M-8-8H8V8H-8z"/>', 'triangle': '<path d="M8-9.5V9.5L-9 0z"/>'}
+COLOR = {'circle': 'mint', 'square': 'blue', 'triangle': 'orange'}
+
+# ---------------------------------------------------------------- banner
+def banner(theme, c):
+    rnd = random.Random(76)
+    kinds = ['circle', 'square', 'triangle']; per = 20; n = per * 3
+    size = 872 / width('Taha Mesbahi', 1, 800, 96)
+    top, strip = size * .74, 150
+    y0 = top + 46
+    css = ['.p{animation:14s cubic-bezier(.6,0,.2,1) infinite}.s{animation:s 14s linear infinite}.t{opacity:0;animation:t 14s linear infinite}'
+           '@keyframes s{0%,67%{opacity:1}71%,96%{opacity:0}99%,to{opacity:1}}@keyframes t{0%,67%{opacity:0}71%,96%{opacity:1}99%,to{opacity:0}}'
+           '.b{transform-box:fill-box;transform-origin:center;animation:b 1.75s ease-in-out infinite}@keyframes b{0%,30%,to{transform:scaleY(1)}12%{transform:scaleY(1.55)}}']
+    body = [text('Taha Mesbahi', 0, top, size, c['ink'], 800, 96)]
+    order = list(range(n)); rnd.shuffle(order)
+    # Scattered points that keep their distance from each other.
+    pts = []
+    while len(pts) < n:
+        best = max(((rnd.uniform(14, W - 14), rnd.uniform(12, strip - 12)) for _ in range(14)), key=lambda q: min(((q[0] - a) ** 2 + (q[1] - b) ** 2 for a, b in pts), default=1e9))
+        pts.append(best)
+    for i in range(n):
+        kind = kinds[i // per]; col, row = i % per, i // per
+        ax, ay = pts[order[i]]; rot = rnd.uniform(-160, 160)
+        bx, by = 14 + col * (W - 28) / (per - 1), 25 + row * 50                 # sorted
+        k = i; cols = 12; cx, cy = W / 2 - 6 * 27 + 13.5 + (k % cols) * 27, strip - 14 - (k // cols) * 27  # one solid piece
+        dx, dy = 8 + ((row + col * 3)) * (W - 16) / (n - 1), strip / 2            # uptime row
+        j = (dx / W) * 3
+        T = lambda x, y, r=0: f'transform:translate({x:.0f}px,{y:.0f}px)' + (f' rotate({r:.0f}deg)' if r else ' rotate(0deg)')
+        css.append(f'@keyframes p{i}{{0%{{{T(ax, ay, rot)}}}{17 + j:.1f}%{{{T(min(max(ax + rnd.uniform(-16, 16), 14), W - 14), min(max(ay + rnd.uniform(-9, 9), 12), strip - 12), rot + rnd.uniform(-50, 50))}}}{25 + j:.1f}%,{39 + j:.1f}%{{{T(bx, by)}}}{47 + j:.1f}%,{59 + j:.1f}%{{{T(cx, cy)}}}{67 + j:.1f}%,{92 + j:.1f}%{{{T(dx, dy)}}}to{{{T(ax, ay, rot)}}}}}')
+        body.append(f'<g transform="translate(0 {y0:.0f})"><g class="p" style="animation-name:p{i};{T(bx, by)}"><g class="s" fill="{c[COLOR[kind]]}">{SHAPES[kind]}</g><g class="t"><path class="b" style="animation-delay:{(row + col * 3) * .029:.2f}s" fill="{c["mint"]}" d="M-4-30h8v60h-8z"/></g></g></g>')
+    ly = y0 + strip + 52; words = ['Understand', 'Design', 'Build', 'Run']
+    spans = [(0, 20), (24, 42), (46, 62), (68, 96)]
+    ws = [width(w, 34) for w in words]; gap = (W - sum(ws)) / 3
+    xs = [sum(ws[:k]) + gap * k for k in range(4)]; anchors = ['start'] * 4
+    for k, (w, (a, b)) in enumerate(zip(words, spans)):
+        keys = []
+        if a > 0: keys.append(f'0%,{a - 1.5:.1f}%{{opacity:.0}}')
+        keys.append(f'{a + 1 if a else 0}%,{b}%{{opacity:1}}'); keys.append(f'{b + 2.5:.1f}%{{opacity:0}}')
+        keys.append('to{opacity:0}' if a else f'98%{{opacity:0}}to{{opacity:1}}')
+        css.append(f'.w{k}{{animation:w{k} 14s linear infinite}}@keyframes w{k}{{{"".join(keys)}}}')
+        body.append(text(w, xs[k], ly, 34, c['muted'], 500, 24, anchors[k]))
+        body.append(text(w, xs[k], ly, 34, c['ink'], 500, 24, anchors[k], f'w{k}'))
+    svg('banner', theme, round(ly + 14), 'Taha Mesbahi. Loose shapes are sorted, built into one block, then run as a steady line: understand, design, build, run.', ''.join(css), ''.join(body))
+
+# ---------------------------------------------------------------- Silex: 128 experts, 43 kept in memory
+def silex(theme, c):
+    rnd = random.Random(5); n = 128
+    a = set(rnd.sample(range(n), 43)); keep = set(rnd.sample(sorted(a), 25)); b = keep | set(rnd.sample(sorted(set(range(n)) - a), 18))
+    css = ['.d,.f{animation:11s ease-in-out infinite}'
+           '@keyframes out{0%,26%{opacity:1}33%,93%{opacity:0}to{opacity:1}}@keyframes a{0%,60%{opacity:1}65%,93%{opacity:0}to{opacity:1}}@keyframes b{0%,26%{opacity:1}33%,60%{opacity:0}65%,to{opacity:1}}'
+           '@keyframes full{0%,27%{opacity:1}31%,95%{opacity:0}99%,to{opacity:1}}@keyframes small{0%,29%{opacity:0}33%,93%{opacity:1}97%,to{opacity:0}}']
+    body, x0, step = [], 366, 33.6
+    for i in range(n):
+        x, y = x0 + (i % 16) * step, 14 + (i // 16) * 30.5
+        cls = 'both' if i in a and i in b else 'a' if i in a else 'b' if i in b else 'out'
+        body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9.5" fill="{c["faint"]}"/>')
+        style = '' if cls == 'both' else f' class="d" style="animation-name:{cls}{";opacity:0" if cls in ("out", "b") else ""}"'
+        body.append(f'<circle{style} cx="{x:.1f}" cy="{y:.1f}" r="9.5" fill="{c["orange"]}"/>')
+    def state(cls, label, big, speed, hidden):
+        g = text(label, 0, 26, 27, c['muted']) + text(big, 0, 116, 92, c['ink'], 800, 96) + text('GiB', width(big, 92, 800, 96) + 12, 116, 40, c['ink'], 700, 40) + text(speed, 0, 166, 27, c['muted'])
+        return f'<g class="f" style="animation-name:{cls}{";opacity:0" if hidden else ""}">{g}</g>'
+    body += [state('full', 'All 128 experts loaded', '16.3', '113 tokens per second', True), state('small', '43 of 128 experts loaded', '6.2', '27 tokens per second', False)]
+    body.append(text('Qwen3 30B on an M5 Pro', 0, 232, 27, c['muted']))
+    svg('silex', theme, 242, 'Silex runs a 30B model in 6.2 GiB instead of 16.3 by keeping 43 of 128 experts loaded, at 27 tokens per second instead of 113.', ''.join(css), ''.join(body))
+
+# ---------------------------------------------------------------- Before You Ship: only a proven check goes through
+def gate(theme, c):
+    X, lanes = 560, [44, 121, 198]
+    css = ['.m,.o{animation:12s cubic-bezier(.5,0,.2,1) infinite}'
+           '@keyframes go0{0%{transform:translateX(0);opacity:1}18%,93%{transform:translateX(306px);opacity:1}96%{transform:translateX(306px);opacity:0}96.1%{transform:translateX(0);opacity:0}to{transform:translateX(0);opacity:1}}'
+           '@keyframes go1{0%,6%{transform:translateX(0);opacity:1}20%,56%{transform:translateX(232px)}66%,93%{transform:translateX(306px);opacity:1}96%{transform:translateX(306px);opacity:0}96.1%{transform:translateX(0);opacity:0}to{transform:translateX(0);opacity:1}}'
+           '@keyframes go2{0%,12%{transform:translateX(0);opacity:1}26%,60%{transform:translateX(232px)}70%,93%{transform:translateX(306px);opacity:1}96%{transform:translateX(306px);opacity:0}96.1%{transform:translateX(0);opacity:0}to{transform:translateX(0);opacity:1}}'
+           '@keyframes bad{0%,46%{opacity:1}50%,96%{opacity:0}96.1%,to{opacity:1}}@keyframes good{0%,46%{opacity:0}50%,96%{opacity:1}96.1%,to{opacity:0}}'
+           '@keyframes stop{0%,26%{opacity:0}30%,58%{opacity:1}62%,to{opacity:0}}@keyframes clear{0%,73%{opacity:0}77%,93%{opacity:1}97%,to{opacity:0}}']
+    big = '<circle r="17"/>', '<path d="M-15-15H15V15H-15z"/>', '<path d="M16-18V18L-17 0z"/>'
+    body = [f'<path d="M{X} 0V{lanes[0]-26}M{X} {lanes[0]+26}V{lanes[1]-26}M{X} {lanes[1]+26}V{lanes[2]-26}M{X} {lanes[2]+26}V242" stroke="{c["ink"]}" stroke-width="7"/>']
+    items = [('npm audit', None, None), ('Known attacks', big[2], c['orange']), ('OWASP evidence', big[1], c['blue'])]
+    for i, ((label, bad, col), y) in enumerate(zip(items, lanes)):
+        body.append(f'<path d="M296 {y}H{X - 22}" stroke="{c["line"]}" stroke-width="3" stroke-dasharray="0 10" stroke-linecap="round"/>')
+        body.append(text(label, 0, y + 11, 33, c['ink'], 500))
+        inner = f'<g fill="{c["mint"]}">{big[0]}</g>' if bad is None else f'<g class="o" style="animation-name:bad" fill="{col}">{bad}</g><g class="o" style="animation-name:good;opacity:0" fill="{c["mint"]}">{big[0]}</g>'
+        rest = 306 if bad is None else 232
+        body.append(f'<g transform="translate(296 {y})"><g class="m" style="animation-name:go{i};transform:translateX({rest}px)">{inner}</g></g>')
+    body.append(f'<g class="o" style="animation-name:stop">{text("Blocked", 652, 132, 62, c["ink"], 800, 96)}{text("1 failed, 1 unverified", 654, 170, 24, c["muted"])}</g>')
+    body.append(f'<g class="o" style="animation-name:clear;opacity:0">{text("Cleared", 652, 132, 62, c["mint"], 800, 96)}{text("Every check proved", 654, 170, 24, c["muted"])}</g>')
+    svg('before-you-ship', theme, 242, 'Before You Ship: a failed check and a check that is not verified both stop at the gate. The release is cleared only when every check is proved.', ''.join(css), ''.join(body))
+
+# ---------------------------------------------------------------- BitBridge: files travel one way, from the locked drive to the Mac
+def bridge(theme, c):
+    css = ['.x{animation:10s cubic-bezier(.5,0,.2,1) infinite}'
+           '@keyframes shackle{0%,10%{transform:translate(0,0)}16%,94%{transform:translate(0,-11px)}to{transform:translate(0,0)}}'
+           '@keyframes arch{0%,16%{stroke-dashoffset:1;opacity:1}32%,92%{stroke-dashoffset:0;opacity:1}97%,to{stroke-dashoffset:0;opacity:0}}'
+           '@keyframes hang{0%,28%{opacity:0}36%,92%{opacity:1}97%,to{opacity:0}}']
+    A = 'M236 176 Q440 -60 644 176'
+    body = [f'<g fill="none" stroke="{c["ink"]}" stroke-width="7" stroke-linejoin="round"><path d="M4 62H212V176H4z"/><path d="M684 34H876V176H684z"/><path d="M684 66H876"/></g>',
+            f'<g transform="translate(108 119)"><g class="x" style="animation-name:shackle;transform:translate(0,-11px)"><path d="M-13-6V-15a13 13 0 0 1 26 0V-6" fill="none" stroke="{c["blue"]}" stroke-width="7"/></g><path d="M-23-7H23V29H-23z" fill="{c["blue"]}"/></g>',
+            f'<path d="M228 176H668" stroke="{c["ink"]}" stroke-width="7"/>',
+            f'<path class="x" style="animation-name:arch" pathLength="1" stroke-dasharray="1" d="{A}" fill="none" stroke="{c["blue"]}" stroke-width="7"/>']
+    yA = lambda x: (lambda t: (1 - t) ** 2 * 176 + 2 * t * (1 - t) * -60 + t * t * 176)((x - 236) / 408)
+    body.append(f'<path class="x" style="animation-name:hang" d="{"".join(f"M{x} {yA(x) + 4:.0f}V173" for x in range(287, 644, 51))}" stroke="{c["line"]}" stroke-width="3"/>')
+    for i in range(7):
+        s, e = 36 + i * 6.2, 50 + i * 6.2
+        css.append(f'@keyframes f{i}{{0%,{s:.1f}%{{transform:translateX(0);opacity:0}}{s + 1.5:.1f}%{{opacity:1}}{e - 1:.1f}%{{opacity:1}}{e:.1f}%,to{{transform:translateX(424px);opacity:0}}}}@keyframes l{i}{{0%,{e:.1f}%{{opacity:0}}{e + 1.5:.1f}%,93%{{opacity:1}}97%,to{{opacity:0}}}}')
+        body.append(f'<path class="x" style="animation-name:f{i};animation-timing-function:linear;opacity:0" d="M224 150h16v16h-16z" fill="{c["orange"]}"/>')
+        if i < 6: body.append(f'<path class="x" style="animation-name:l{i}" d="M{704 + (i % 3) * 54} {82 + (i // 3) * 42}h38v28h-38z" fill="{c["orange"]}"/>')
+    for s, x in (('BitLocker drive', 108), ('Read-only bridge', 440), ('Finder', 780)): body.append(text(s, x, 222, 30, c['muted'], 500, 24, 'middle'))
+    svg('bitbridge', theme, 234, 'BitBridge: a BitLocker drive is unlocked and its files cross a bridge to the Mac Finder, in one direction only.', ''.join(css), ''.join(body))
+
+for t, c in THEMES.items(): banner(t, c); silex(t, c); gate(t, c); bridge(t, c)
