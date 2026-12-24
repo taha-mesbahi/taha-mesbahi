@@ -41,6 +41,19 @@ An app that encrypts a file before you send it. The other person opens it in a b
 
 It is written in Rust on the open [age](https://age-encryption.org) format, so other programs can open its files too. The [measurements](https://github.com/taha-mesbahi/qufla#speed) are public, and no outside expert has reviewed the code yet. [Try it in your browser](https://taha-mesbahi.github.io/qufla/).
 
+### [Keras](https://github.com/keras-team/keras-mlx/pull/240)
+
+A fix merged into Keras, the deep learning library, for models that run on Apple chips.
+
+<a href="https://github.com/keras-team/keras-mlx/pull/240">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/keras-dark.svg">
+    <img src="assets/keras-light.svg" width="100%" alt="Before the fix, the gradient stopped at a layer that inverts a matrix and training failed. With the fix, it goes all the way back and the model learns.">
+  </picture>
+</a>
+
+With the MLX backend, a model that inverts a matrix could not be trained: `fit` stopped with an error. I [reported the bug](https://github.com/keras-team/keras-mlx/issues/235), then sent [the fix and its tests](https://github.com/keras-team/keras-mlx/pull/240), which cover single matrices, batches and `vmap`.
+
 ### [Silex](https://github.com/taha-mesbahi/silex)
 
 A local AI engine for Apple Silicon Macs, written from scratch in Rust and Metal.

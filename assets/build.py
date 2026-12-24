@@ -204,6 +204,50 @@ def qufla(theme, c):
     body.append(text('Mac, Windows, Linux, browser', 0, 232, 27, c['muted']))
     svg('qufla', theme, 242, 'Qufla. The pieces of a file go into a star with eight points, the star closes on them, and the file is locked. 1 GiB takes 0.56 seconds, age takes 1.09.', ''.join(css), ''.join(body))
 
+# ---------------------------------------------------------------- Keras: the gradient stopped at inv, then goes all the way back
+def keras(theme, c):
+    xs, Y, H = [404, 516, 630, 744, 856], 104, 33
+    nodes = [[(xs[k], Y + (j - (n - 1) / 2) * 42) for j in range(n)] for k, n in enumerate((5, 4, 0, 4, 5))]
+    left, right = (xs[2] - H - 4, Y), (xs[2] + H + 4, Y)
+    lines = lambda a, b: ''.join(f'M{x:.0f} {y:.0f}L{u:.0f} {v:.0f}' for x, y in a for u, v in b)
+    gaps = [lines(nodes[0], nodes[1]), lines(nodes[1], [left]), lines([right], nodes[3]), lines(nodes[3], nodes[4])]
+    layer = lambda k, col: f'<g fill="{col}">' + ''.join(f'<circle cx="{x:.0f}" cy="{y:.0f}" r="10"/>' for x, y in nodes[k]) + '</g>'
+    wires = lambda k, col, w: f'<path fill="none" stroke="{col}" stroke-width="{w}" d="{gaps[k]}"/>'
+    block = lambda fill, ink, edge: f'<path d="M{xs[2] - H} {Y - H}h{2 * H}v{2 * H}h-{2 * H}z" fill="{fill}" stroke="{edge}" stroke-width="7"/>' + text('inv', xs[2], Y + 10, 34, ink, 700, 40, 'middle')
+    # What the signal crosses, from the first layer to the last one.
+    way = [(layer, 0), (wires, 0), (layer, 1), (wires, 1), None, (wires, 2), (layer, 3), (wires, 3), (layer, 4)]
+    css = ['.k{animation:12s linear infinite}.c{transform-box:fill-box;transform-origin:center}'
+           '@keyframes hit{0%,23%{opacity:0;transform:none}24%{opacity:1;transform:translateX(-7px)}25%{transform:translateX(6px)}26%{transform:translateX(-4px)}27%,46%{opacity:1;transform:none}48%,to{opacity:0}}'
+           '@keyframes idle{0%,23%{opacity:1}24%,92%{opacity:0}96%,to{opacity:1}}'
+           '@keyframes fixed{0%,46%{opacity:0;transform:scale(1)}48%{opacity:1;transform:scale(1.16)}51%,92%{opacity:1;transform:scale(1)}96%,to{opacity:0;transform:scale(1)}}'
+           '@keyframes before{0%,43%{opacity:1}46%,95%{opacity:0}98%,to{opacity:1}}@keyframes after{0%,46%{opacity:0}49%,92%{opacity:1}95%,to{opacity:0}}']
+    still, moving = [], []
+    for i, step in enumerate(way):
+        if not step: continue
+        draw, k = step; wire = draw is wires
+        paint = lambda col: draw(k, col, 3) if wire else draw(k, col)
+        still.insert(0 if wire else len(still), draw(k, c['faint'], 2) if wire else draw(k, c['line']))
+        a, b = 2 + i * 1.3, 53 + i * 1.3
+        css.append(f'@keyframes f{i}{{0%,{a:.1f}%{{opacity:0}}{a + 1.3:.1f}%,{a + 2.6:.1f}%{{opacity:1}}{a + 5:.1f}%,{b:.1f}%{{opacity:0}}{b + 1.3:.1f}%,{b + 2.6:.1f}%{{opacity:1}}{b + 5:.1f}%,to{{opacity:0}}}}')
+        moving.append((wire, f'<g class="k" style="animation-name:f{i};opacity:0">{paint(c["blue"])}</g>'))
+        if i > 4:
+            t = 16 + (8 - i) * 1.8
+            css.append(f'@keyframes o{i}{{0%,{t:.1f}%{{opacity:0}}{t + 1.8:.1f}%,43%{{opacity:1}}46%,to{{opacity:0}}}}')
+            moving.append((wire, f'<g class="k" style="animation-name:o{i};opacity:0">{paint(c["orange"])}</g>'))
+        t = 67 + (8 - i) * 1.8
+        css.append(f'@keyframes m{i}{{0%,{t:.1f}%{{opacity:0}}{t + 1.8:.1f}%,92%{{opacity:1}}96%,to{{opacity:0}}}}')
+        moving.append((wire, f'<g class="k" style="animation-name:m{i}">{paint(c["mint"])}</g>'))
+    body = [g for g in still if '<path' in g] + [g for w, g in moving if w] + [g for g in still if '<path' not in g] + [g for w, g in moving if not w]
+    body.append(f'<g class="k" style="animation-name:idle;opacity:0">{block(c["page"], c["ink"], c["ink"])}</g>')
+    body.append(f'<g class="k" style="animation-name:hit;opacity:0">{block(c["orange"], c["page"], c["orange"])}</g>')
+    body.append(f'<g class="k c" style="animation-name:fixed">{block(c["mint"], c["page"], c["mint"])}</g>')
+    def state(cls, label, big, small, hidden):
+        g = text(label, 0, 26, 27, c['muted']) + text(big, 0, 116, 92, c['ink'], 800, 96) + text(small, 0, 166, 27, c['muted'])
+        return f'<g class="k" style="animation-name:{cls}{";opacity:0" if hidden else ""}">{g}</g>'
+    body += [state('before', 'Before, training', 'Stops', 'No way back through inv', True), state('after', 'With the fix, it', 'Learns', 'The gradient gets through', False)]
+    body.append(text('Merged into Keras, December 2026', 0, 232, 27, c['muted']))
+    svg('keras', theme, 242, 'A small neural network with a layer that inverts a matrix. Before, the gradient stopped at that layer and training failed. With the fix, it goes all the way back and the model learns. Merged into Keras in December 2026.', ''.join(css), ''.join(body))
+
 # ---------------------------------------------------------------- Work: three results, one mark for each unit
 def work(theme, c):
     css = ['.u{animation:12s ease-out infinite}@keyframes come{0%{opacity:0;transform:scale(.2)}5%,90%{opacity:1;transform:none}96%,to{opacity:0;transform:scale(.2)}}@keyframes gone{0%,24%{opacity:1;transform:none}32%,92%{opacity:0;transform:scale(.2)}98%,to{opacity:1;transform:none}}.u path,.u circle{transform-box:fill-box}']
@@ -234,5 +278,5 @@ def button(theme, c, name, label, kind, solid=False):
 
 LINKS = [('portfolio', 'Portfolio', 'square', True), ('try-qufla', 'Try Qufla', 'circle', False), ('linkedin', 'LinkedIn', 'triangle', False)]
 for t, c in THEMES.items():
-    banner(t, c); silex(t, c); gate(t, c); bridge(t, c); qufla(t, c); work(t, c)
+    banner(t, c); silex(t, c); gate(t, c); bridge(t, c); qufla(t, c); keras(t, c); work(t, c)
     for link in LINKS: button(t, c, *link)
