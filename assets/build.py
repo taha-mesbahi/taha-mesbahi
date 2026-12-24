@@ -204,6 +204,34 @@ def qufla(theme, c):
     body.append(text('Mac, Windows, Linux, browser', 0, 232, 27, c['muted']))
     svg('qufla', theme, 242, 'Qufla. The pieces of a file go into a star with eight points, the star closes on them, and the file is locked. 1 GiB takes 0.56 seconds, age takes 1.09.', ''.join(css), ''.join(body))
 
+# ---------------------------------------------------------------- Ronde: the lamp walks past every file, and the bad one is shut in
+def ronde(theme, c):
+    import math
+    X, Y, R, n, bad = 634, 121, 93, 18, 11
+    lamp = '#ffc247' if theme == 'dark' else '#e8a200'
+    kinds, start, turn = ['circle', 'square', 'triangle'], 4, 52   # percent of the time: when the walk starts, how long it lasts
+    css = ['.r{animation:12s linear infinite}.c{transform-box:fill-box;transform-origin:center}'
+           f'@keyframes walk{{0%,{start}%{{transform:rotate(0deg)}}{start + turn}%,to{{transform:rotate(360deg)}}}}'
+           '@keyframes before{0%,54%{opacity:1}57%,95%{opacity:0}98%,to{opacity:1}}@keyframes after{0%,56%{opacity:0}59%,92%{opacity:1}95%,to{opacity:0}}']
+    box, body = '', [f'<circle cx="{X}" cy="{Y}" r="{R}" fill="none" stroke="{c["line"]}" stroke-width="3" stroke-dasharray="0 9.74" stroke-linecap="round"/>']
+    for i in range(n):
+        d = 360 / n * (i + .5); x, y = X + R * math.sin(math.radians(d)), Y - R * math.cos(math.radians(d))
+        kind, seen = ('triangle' if i == bad else kinds[i % 3]), start + turn * d / 360
+        css.append(f'@keyframes n{i}{{0%,{seen:.1f}%{{opacity:0}}{seen + 1:.1f}%,92%{{opacity:1}}96%,to{{opacity:0}}}}')
+        found = c['orange'] if i == bad else c['mint']
+        body.append(f'<g transform="translate({x:.1f} {y:.1f})"><g stroke="{c["page"]}" stroke-width="8" fill="{c["line"]}" paint-order="stroke">{SHAPES[kind]}</g><g class="r" style="animation-name:n{i}" fill="{found}">{SHAPES[kind]}</g></g>')
+        if i == bad:
+            css.append(f'@keyframes shut{{0%,{seen + 2:.1f}%{{opacity:0;transform:scale(2)}}{seen + 5:.1f}%,92%{{opacity:1;transform:scale(1)}}96%,to{{opacity:0;transform:scale(1)}}}}')
+            box = (f'<g transform="translate({x:.1f} {y:.1f})"><path class="r c" style="animation-name:shut" d="M-19-19H19V19H-19z" fill="none" stroke="{c["ink"]}" stroke-width="6"/></g>')
+    body.append(f'<path transform="translate({X} {Y - 5}) scale(.42)" fill="{c["ink"]}" d="M0-110a70 70 0 0 1 35.5 130.3l26.7 88.5a18.5 18.5 0 0 1-17.7 23.8h-89a18.5 18.5 0 0 1-17.7-23.8l26.7-88.5A70 70 0 0 1 0-110z"/>')
+    body.append(box + f'<g transform="translate({X} {Y})"><g class="r" style="animation-name:walk"><circle cy="-{R}" r="27" fill="{lamp}" fill-opacity=".22"/><circle cy="-{R}" r="16" fill="{lamp}"/></g></g>')
+    def state(cls, label, big, unit, small, hidden):
+        g = text(label, 0, 26, 27, c['muted']) + text(big, 0, 116, 92, c['ink'], 800, 96) + text(unit, width(big, 92, 800, 96) + 12, 116, 40, c['ink'], 700, 40) + text(small, 0, 166, 27, c['muted'])
+        return f'<g class="r" style="animation-name:{cls}{";opacity:0" if hidden else ""}">{g}</g>'
+    body += [state('before', 'A folder to check', '546', 'MB', '15,744 files', True), state('after', 'Read whole in', '1.6', 's', 'ClamAV, on one core: 43.8 s', False)]
+    body.append(text('Free antivirus for the Mac', 0, 232, 27, c['muted']))
+    svg('ronde', theme, 242, 'Ronde. A lamp walks past every file, and the bad one is shut in. A folder of 546 MB is read whole in 1.6 seconds with every core, where ClamAV takes 43.8 with one.', ''.join(css), ''.join(body))
+
 # ---------------------------------------------------------------- Keras: the gradient stopped at inv, then goes all the way back
 def keras(theme, c):
     xs, Y, H = [404, 516, 630, 744, 856], 104, 33
@@ -278,5 +306,5 @@ def button(theme, c, name, label, kind, solid=False):
 
 LINKS = [('portfolio', 'Portfolio', 'square', True), ('try-qufla', 'Try Qufla', 'circle', False), ('linkedin', 'LinkedIn', 'triangle', False)]
 for t, c in THEMES.items():
-    banner(t, c); silex(t, c); gate(t, c); bridge(t, c); qufla(t, c); keras(t, c); work(t, c)
+    banner(t, c); silex(t, c); gate(t, c); bridge(t, c); qufla(t, c); ronde(t, c); keras(t, c); work(t, c)
     for link in LINKS: button(t, c, *link)

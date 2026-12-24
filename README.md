@@ -41,6 +41,19 @@ An app that encrypts a file before you send it. The other person opens it in a b
 
 It is written in Rust on the open [age](https://age-encryption.org) format, so other programs can open its files too. The [measurements](https://github.com/taha-mesbahi/qufla#speed) are public, and no outside expert has reviewed the code yet. [Try it in your browser](https://taha-mesbahi.github.io/qufla/).
 
+### [Ronde](https://github.com/taha-mesbahi/ronde)
+
+A free antivirus for the Mac. It looks for viruses, ransomware and spyware, then says in plain words what to do.
+
+<a href="https://taha-mesbahi.github.io/ronde/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/ronde-dark.svg">
+    <img src="assets/ronde-light.svg" width="100%" alt="A lamp walks past every file of a folder, and the bad one is shut in. Reading 546 MB takes 1.6 seconds with every core, where ClamAV takes 43.8 with one.">
+  </picture>
+</a>
+
+It is written in Rust. Engines find, fixed rules decide, and an AI on your own Mac can only explain. The [measurements](https://github.com/taha-mesbahi/ronde#measured) are public, and so is [what it cannot do](https://github.com/taha-mesbahi/ronde#what-it-cannot-do). No independent laboratory has tested it yet.
+
 ### [Keras](https://github.com/keras-team/keras-mlx/pull/240)
 
 A fix merged into Keras, the deep learning library, for models that run on Apple chips.
