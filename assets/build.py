@@ -13,8 +13,8 @@ from fontTools.varLib.instancer import instantiateVariableFont
 FONT, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 THEMES = {
-    'dark':  dict(ink='#f0f6fc', muted='#9198a1', line='#3d444d', faint='#262c36', mint='#7fdcae', blue='#6c93ff', orange='#ff8f5c'),
-    'light': dict(ink='#1f2328', muted='#59636e', line='#c5ced6', faint='#e6eaef', mint='#17915c', blue='#3560dd', orange='#d4571e'),
+    'dark':  dict(ink='#f0f6fc', muted='#9198a1', line='#3d444d', faint='#262c36', mint='#7fdcae', blue='#6c93ff', orange='#ff8f5c', page='#0d1117', shade='#000', key='#17915c'),
+    'light': dict(ink='#1f2328', muted='#59636e', line='#c5ced6', faint='#e6eaef', mint='#17915c', blue='#3560dd', orange='#d4571e', page='#ffffff', shade='#fff', key='#7fdcae'),
 }
 W = 880
 _fonts = {}
@@ -165,4 +165,74 @@ def bridge(theme, c):
     for s, x in (('BitLocker drive', 108), ('Read-only bridge', 440), ('Finder', 780)): body.append(text(s, x, 222, 30, c['muted'], 500, 24, 'middle'))
     svg('bitbridge', theme, 234, 'BitBridge: a BitLocker drive is unlocked and its files cross a bridge to the Mac Finder, in one direction only.', ''.join(css), ''.join(body))
 
-for t, c in THEMES.items(): banner(t, c); silex(t, c); gate(t, c); bridge(t, c)
+# ---------------------------------------------------------------- Qufla: the pieces of a file go in, and the star closes on them
+def qufla(theme, c):
+    import math
+    rnd = random.Random(11); X, Y, R = 634, 121, 104
+    notch, rad = math.cos(math.radians(45)) / math.cos(math.radians(22.5)), math.radians
+    at = lambda r, d: (r * math.sin(rad(d)), -r * math.cos(rad(d)))
+    pt = lambda q: f'{q[0]:.1f} {q[1]:.1f}'
+    # One of the eight pieces is a kite: from the centre to two notches and a point. Its right half is a little darker.
+    kite = lambda k: f'M0 0L{pt(at(notch * R, 45 * k - 22.5))}L{pt(at(R, 45 * k))}L{pt(at(notch * R, 45 * k + 22.5))}Z'
+    half = lambda k: f'M0 0L{pt(at(R, 45 * k))}L{pt(at(notch * R, 45 * k + 22.5))}Z'
+    key = 'M-11 8A25 25 0 1 1 11 8L20 38Q21 42 17 42H-17Q-21 42 -20 38Z'
+    css = ['.q{animation:12s cubic-bezier(.5,0,.2,1) infinite}.c{transform-box:fill-box;transform-origin:center}'
+           '@keyframes dark{0%,45%{opacity:0}48%,86%{opacity:1}89%,to{opacity:0}}'
+           '@keyframes key{0%,46%{transform:scale(0)}51%{transform:scale(1.18)}54%,85%{transform:scale(1)}88%,to{transform:scale(0)}}'
+           '@keyframes before{0%,43%{opacity:1}47%,88%{opacity:0}92%,to{opacity:1}}@keyframes after{0%,45%{opacity:0}49%,86%{opacity:1}90%,to{opacity:0}}']
+    kinds, body = ['circle', 'square', 'triangle'], []
+    pts = []
+    while len(pts) < 33:
+        pool = [q for q in ((rnd.uniform(392, W - 12), rnd.uniform(12, 230)) for _ in range(60)) if math.hypot(q[0] - X, q[1] - Y) > R + 30]
+        pts.append(max(pool[:12], key=lambda q: min((math.hypot(q[0] - a, q[1] - b) for a, b in pts), default=1e9)))
+    pts.sort(key=lambda q: math.hypot(q[0] - X, q[1] - Y))
+    for i, (x, y) in enumerate(pts):
+        kind, s, turn = kinds[i % 3], 5 + i * .55, rnd.uniform(-120, 120)
+        dx, dy = X - x, Y - y
+        css.append(f'@keyframes g{i}{{0%,{s:.1f}%{{transform:translate(0,0) rotate(0deg);opacity:1}}{s + 11:.1f}%{{transform:translate({dx:.0f}px,{dy:.0f}px) rotate({turn:.0f}deg) scale(.5);opacity:1}}{s + 11.5:.1f}%,88%{{transform:translate({dx:.0f}px,{dy:.0f}px) scale(.5);opacity:0}}88.5%{{opacity:1}}97%,to{{transform:translate(0,0) rotate(0deg);opacity:1}}}}')
+        body.append(f'<g transform="translate({x:.0f} {y:.0f})"><g class="q" style="animation-name:g{i};opacity:0" fill="{c[COLOR[kind]]}">{SHAPES[kind]}</g></g>')
+    star = []
+    for k in range(8):
+        ox, oy = at(15, 45 * k); a = 24 + k * 2.6
+        css.append(f'@keyframes k{k}{{0%,{a:.1f}%{{transform:translate({ox:.1f}px,{oy:.1f}px) rotate(9deg)}}{a + 3:.1f}%,86%{{transform:none}}91%,to{{transform:translate({ox:.1f}px,{oy:.1f}px) rotate(9deg)}}}}')
+        star.append(f'<g class="q" style="animation-name:k{k}"><path fill="{c["mint"]}" d="{kite(k)}"/><path fill="#000" fill-opacity=".14" d="{half(k)}"/><g class="q" style="animation-name:dark"><path fill="{c["ink"]}" stroke="{c["ink"]}" d="{kite(k)}"/><path fill="{c["shade"]}" fill-opacity=".2" d="{half(k)}"/></g></g>')
+    body.append(f'<g transform="translate({X} {Y})">{"".join(star)}<g transform="translate(0 -4)"><path class="q c" style="animation-name:key" fill="{c["key"]}" d="{key}"/></g></g>')
+    def state(cls, label, big, unit, small, hidden):
+        g = text(label, 0, 26, 27, c['muted']) + text(big, 0, 116, 92, c['ink'], 800, 96) + (text(unit, width(big, 92, 800, 96) + 12, 116, 40, c['ink'], 700, 40) if unit else '') + text(small, 0, 166, 27, c['muted'])
+        return f'<g class="q" style="animation-name:{cls};animation-timing-function:linear{";opacity:0" if hidden else ""}">{g}</g>'
+    body += [state('before', 'A file you send', 'Open', '', 'Anyone can read a copy', True), state('after', 'The same file, locked', '0.56', 's', 'for 1 GiB. age takes 1.09 s', False)]
+    body.append(text('Mac, Windows, Linux, browser', 0, 232, 27, c['muted']))
+    svg('qufla', theme, 242, 'Qufla. The pieces of a file go into a star with eight points, the star closes on them, and the file is locked. 1 GiB takes 0.56 seconds, age takes 1.09.', ''.join(css), ''.join(body))
+
+# ---------------------------------------------------------------- Work: three results, one mark for each unit
+def work(theme, c):
+    css = ['.u{animation:12s ease-out infinite}@keyframes come{0%{opacity:0;transform:scale(.2)}5%,90%{opacity:1;transform:none}96%,to{opacity:0;transform:scale(.2)}}@keyframes gone{0%,24%{opacity:1;transform:none}32%,92%{opacity:0;transform:scale(.2)}98%,to{opacity:1;transform:none}}.u path,.u circle{transform-box:fill-box}']
+    cols = [(0, 'square', 35, 'come', '35', 'years', ('of business software,', 'made NF525 compliant')), (308, 'circle', 40, 'come', '40+', '', ('fast-food restaurants', 'equipped in France')), (616, 'triangle', 40, 'gone', '\u221280', '%', ('errors in an electric', 'motor plant'))]
+    keep, body = {3, 9, 14, 18, 22, 27, 31, 36}, []
+    for x, kind, n, move, big, unit, lines in cols:
+        for i in range(n):
+            px, py = x + 10 + (i % 10) * 25.6, 12 + (i // 10) * 25.6
+            still = move == 'gone' and i in keep
+            if move == 'gone': body.append(f'<g transform="translate({px:.1f} {py:.1f})" fill="{c["faint"]}">{SHAPES[kind]}</g>')
+            delay = (i % 10 + i // 10 * 3) * .05 if move == 'gone' else i * .045
+            body.append(f'<g transform="translate({px:.1f} {py:.1f})" fill="{c[COLOR[kind]]}">' + (SHAPES[kind] if still else f'<g class="u" style="animation-name:{move};animation-delay:{delay:.2f}s{";opacity:0" if move == "gone" else ""}">{SHAPES[kind]}</g>') + '</g>')
+        body.append(text(big, x, 188, 80, c['ink'], 800, 96))
+        if unit: body.append(text(unit, x + width(big, 80, 800, 96) + (10 if unit != '%' else 4), 188, 36 if unit != '%' else 48, c['ink'], 700, 40))
+        for j, line in enumerate(lines): body.append(text(line, x, 226 + j * 30, 24, c['muted']))
+    svg('work', theme, 262, 'Three results. 35 years of business software, made compliant with NF525, the French fiscal standard. More than 40 fast-food restaurants equipped in France. 80% fewer errors in an electric motor plant.', ''.join(css), ''.join(body))
+
+# ---------------------------------------------------------------- Links, drawn like the rest
+def button(theme, c, name, label, kind, solid=False):
+    # 9 empty pixels under the button keep two rows apart on a phone
+    h, size = 60, 27; w = round(width(label, size, 600) + 92)
+    fill, ink = (c['ink'], c['page']) if solid else ('none', c['ink'])
+    mark = SHAPES[kind]
+    (OUT / f'{name}-{theme}.svg').write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h + 9}" width="{w}" height="{h + 9}" role="img" aria-label="{label}"><title>{label}</title>'
+        f'<rect x="2" y="2" width="{w - 4}" height="{h - 4}" fill="{fill}" stroke="{c["ink"]}" stroke-width="4"/>'
+        f'<g transform="translate(35 {h / 2})" fill="{(THEMES["dark" if theme == "light" else "light"] if solid else c)[COLOR[kind]]}">{mark}</g>{text(label, 58, h / 2 + 9.5, size, ink, 600)}</svg>\n')
+
+LINKS = [('portfolio', 'Portfolio', 'square', True), ('try-qufla', 'Try Qufla', 'circle', False), ('linkedin', 'LinkedIn', 'triangle', False)]
+for t, c in THEMES.items():
+    banner(t, c); silex(t, c); gate(t, c); bridge(t, c); qufla(t, c); work(t, c)
+    for link in LINKS: button(t, c, *link)

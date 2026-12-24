@@ -3,11 +3,43 @@
   <img src="assets/banner-light.svg" width="100%" alt="Taha Mesbahi. Loose shapes are sorted, built into one block, then run as a steady line: understand, design, build, run.">
 </picture>
 
+<a href="https://taha-mesbahi.github.io/taha-portfolio/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/portfolio-dark.svg"><img src="assets/portfolio-light.svg" height="50" alt="Portfolio"></picture></a>&nbsp;
+<a href="https://taha-mesbahi.github.io/qufla/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/try-qufla-dark.svg"><img src="assets/try-qufla-light.svg" height="50" alt="Try Qufla"></picture></a>&nbsp;
+<a href="https://www.linkedin.com/in/tahamesbahi/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/linkedin-dark.svg"><img src="assets/linkedin-light.svg" height="50" alt="LinkedIn"></picture></a>
+
 I'm a software engineer in Montpellier, France. I start from the business problem, design the system, write the code and look after it in production.
 
 Today I lead the engineering of point-of-sale software at IDEA Informatique. I graduated from INSA Rouen Normandie in 2026.
 
+## In production
+
+<a href="https://taha-mesbahi.github.io/taha-portfolio/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/work-dark.svg">
+    <img src="assets/work-light.svg" width="100%" alt="Three results: 35 years of business software made compliant with NF525, the French fiscal standard. More than 40 fast-food restaurants equipped in France. 80% fewer errors in an electric motor plant.">
+  </picture>
+</a>
+
+- **IDEA Informatique**, since October 2026. Lead software engineer and technical product owner: point-of-sale software, French fiscal rules and monitoring.
+- **Foodeo**, 2025 to 2026. One system for restaurants: Android tills, order kiosks, kitchen screens and food safety sensors.
+- **Ampere, Renault Group**, 2023 to 2025. Apprentice in an electric motor plant: a stock management web app and live production dashboards.
+
+I mostly write Rust, TypeScript, Kotlin, Swift, Python and SQL.
+
 ## Open source
+
+### [Qufla](https://github.com/taha-mesbahi/qufla)
+
+An app that encrypts a file before you send it. The other person opens it in a browser, with nothing to install.
+
+<a href="https://taha-mesbahi.github.io/qufla/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/qufla-dark.svg">
+    <img src="assets/qufla-light.svg" width="100%" alt="The pieces of a file go into an eight-pointed star, which closes on them. Locking 1 GiB takes 0.56 seconds, where age takes 1.09.">
+  </picture>
+</a>
+
+It is written in Rust on the open [age](https://age-encryption.org) format, so other programs can open its files too. The [measurements](https://github.com/taha-mesbahi/qufla#speed) are public, and no outside expert has reviewed the code yet. [Try it in your browser](https://taha-mesbahi.github.io/qufla/).
 
 ### [Silex](https://github.com/taha-mesbahi/silex)
 
@@ -48,14 +80,6 @@ A Mac installer that opens BitLocker drives in Finder.
 
 It is built on [anylinuxfs](https://github.com/nohajc/anylinuxfs). It reads the drive and never writes to it, and the recovery key stays in the macOS Keychain.
 
-## Work
-
-- **IDEA Informatique**, since October 2026. Lead software engineer and technical product owner: point-of-sale software, French fiscal rules and monitoring.
-- **Foodeo**, 2025 to 2026. One system for restaurants: Android tills, order kiosks, kitchen screens and food safety sensors.
-- **Ampere, Renault Group**, 2023 to 2025. Apprentice in an electric motor plant: a stock management web app and live production dashboards.
-
-I mostly write Rust, TypeScript, Kotlin, Swift, Python and SQL.
-
 ## Say hello
 
-I'm on [LinkedIn](https://www.linkedin.com/in/tahamesbahi/). I speak French, English and Arabic.
+I'm on [LinkedIn](https://www.linkedin.com/in/tahamesbahi/), and the rest of my work is on my [portfolio](https://taha-mesbahi.github.io/taha-portfolio/). I speak French, English and Arabic.
